@@ -1,0 +1,52 @@
+name: Package Whistle MCP
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos
+            runner: macos-latest
+          - platform: windows
+            runner: windows-latest
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Pack and verify installation
+        shell: pwsh
+        env:
+          PACKAGE_PLATFORM: ${{ matrix.platform }}
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $manifest = npm pack --pack-destination dist --json | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $filename = "$env:PACKAGE_PLATFORM-$($manifest.filename)"
+          Rename-Item -LiteralPath "dist/$($manifest.filename)" -NewName $filename
+          node node_modules/whistle/bin/whistle.js install "./dist/$filename" --dir "./dist/install-check"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node -e "const assert = require('node:assert/strict'); const plugin = './dist/install-check/whistle.mcp/node_modules/whistle.mcp'; assert.equal(require(plugin + '/package.json').version, require('./package.json').version); assert.equal(typeof require(plugin).uiServer, 'function');"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/${{ matrix.platform }}-whistle.mcp-*.tgz
+          archive: false
+          if-no-files-found: error
