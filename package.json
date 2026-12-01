@@ -1,0 +1,24 @@
+{
+  "name": "whistle.mcp",
+  "version": "0.1.2",
+  "private": true,
+  "description": "MCP tools for local Whistle network debugging",
+  "license": "MIT",
+  "main": "index.js",
+  "files": ["*.js", "option.html"],
+  "bin": {
+    "whistle-mcp": "stdio.js"
+  },
+  "scripts": {
+    "start": "node stdio.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "whistle": "^2.10.15",
+    "zod": "^3.25.76"
+  }
+}
