@@ -33,6 +33,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Pack and verify installation
+        id: pack
         shell: pwsh
         env:
           PACKAGE_PLATFORM: ${{ matrix.platform }}
@@ -45,8 +46,16 @@ jobs:
           node node_modules/whistle/bin/whistle.js install "./dist/$filename" --dir "./dist/install-check"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node -e "const assert = require('node:assert/strict'); const plugin = './dist/install-check/whistle.mcp/node_modules/whistle.mcp'; assert.equal(require(plugin + '/package.json').version, require('./package.json').version); assert.equal(typeof require(plugin).uiServer, 'function');"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $artifact = "dist/$filename"
+          if ($env:PACKAGE_PLATFORM -eq 'windows') {
+            $zip = [IO.Path]::ChangeExtension($artifact, '.zip')
+            Compress-Archive -LiteralPath $artifact -DestinationPath $zip
+            $artifact = $zip
+          }
+          "path=$artifact" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v7
         with:
-          path: dist/${{ matrix.platform }}-whistle.mcp-*.tgz
+          path: ${{ steps.pack.outputs.path }}
           archive: false
           if-no-files-found: error

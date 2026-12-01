@@ -4,7 +4,7 @@
 
 ## 从 Whistle 插件管理界面安装
 
-在 GitHub 的 **Actions → Package Whistle MCP** 中，可从成功运行的 **Artifacts** 下载 macOS 和 Windows 的 `.tgz` 安装包。推送到 `main` 会自动打包，也可以点击 **Run workflow** 手动触发。下载后可运行 `w2 install ./macos-whistle.mcp-0.1.4.tgz`，Windows 用 PowerShell 运行 `w2.cmd install .\windows-whistle.mcp-0.1.4.tgz`。[GitHub Actions](https://github.com/jyy2luck/whistle.mcp/actions/workflows/package.yml)
+在 GitHub 的 **Actions → Package Whistle MCP** 中，可从成功运行的 **Artifacts** 下载 macOS 的 `.tgz` 和 Windows 的 `.zip`。推送到 `main` 会自动打包，也可以点击 **Run workflow** 手动触发。macOS 可运行 `w2 install ./macos-whistle.mcp-0.1.4.tgz`。Windows 解压 `.zip` 后，在解压目录用 PowerShell 运行 `w2.cmd install .\windows-whistle.mcp-0.1.4.tgz`。[GitHub Actions](https://github.com/jyy2luck/whistle.mcp/actions/workflows/package.yml)
 
 当 npm registry 中提供该版本后，在 Whistle 打开 **Plugins → Install**，输入 `whistle.mcp@0.1.4`，选择提供该包的 npm registry，再点 **Install**。
 
