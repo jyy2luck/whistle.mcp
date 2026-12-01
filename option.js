@@ -2,35 +2,6 @@ function quote(value) {
   return "'" + value.replaceAll("'", "'\\''") + "'";
 }
 
-const configureCodex = [
-  "const { spawn } = require('node:child_process');",
-  "const { createInterface } = require('node:readline');",
-  "const server = spawn('codex', ['app-server'], { stdio: ['pipe', 'pipe', 'inherit'] });",
-  "const send = message => server.stdin.write(JSON.stringify(message) + '\\n');",
-  "const lines = createInterface({ input: server.stdout });",
-  "const timeout = setTimeout(() => server.kill(), 15000);",
-  "process.exitCode = 1;",
-  "server.on('close', () => {",
-  "  clearTimeout(timeout);",
-  "  if (process.exitCode) console.error('Could not save the Whistle MCP token.');",
-  "});",
-  "lines.on('line', line => {",
-  "  const reply = JSON.parse(line);",
-  "  if (reply.id === 1 && reply.result) {",
-  "    send({ method: 'initialized' });",
-  "    send({ id: 2, method: 'config/value/write', params: {",
-  "      keyPath: 'mcp_servers.whistle.http_headers',",
-  "      value: { Authorization: process.argv[1] }, mergeStrategy: 'upsert'",
-  "    } });",
-  "  } else if (reply.id === 2 && reply.result) {",
-  "    process.exitCode = 0;",
-  "    console.log('Whistle MCP credentials saved to Codex user configuration.');",
-  "    server.stdin.end();",
-  "  } else if (reply.error) server.stdin.end();",
-  "});",
-  "send({ id: 1, method: 'initialize', params: { clientInfo: { name: 'whistle_mcp_setup', version: '1' } } });"
-].join('\n');
-
 const configureCursor = [
   "const fs = require('node:fs');",
   "const path = require('node:path');",
@@ -46,12 +17,12 @@ const configureCursor = [
   "console.log('Whistle MCP added to Cursor.');"
 ].join('\n');
 
-function connectionCommands(url, token) {
+function connectionCommands(url, token, codexTokenScript) {
   const authorization = 'Bearer ' + token;
   const headers = { Authorization: authorization };
   const header = quote('Authorization: ' + authorization);
   const codexCommand = 'codex mcp add whistle --url ' + quote(url) +
-    ' && node -e ' + quote(configureCodex) + ' ' + quote(authorization);
+    ' && node ' + quote(codexTokenScript) + ' ' + quote(token);
 
   return [
     ['Codex', codexCommand],
@@ -73,9 +44,9 @@ async function showCommands() {
       return;
     }
     if (!response.ok) throw new Error('Unable to load token');
-    const { token } = await response.json();
+    const { token, codexTokenScript } = await response.json();
     const url = new URL('/plugin.mcp/mcp', window.location.href).href;
-    for (const [client, command] of connectionCommands(url, token)) {
+    for (const [client, command] of connectionCommands(url, token, codexTokenScript)) {
       const section = document.createElement('section');
       const header = document.createElement('header');
       const title = document.createElement('h2');
@@ -86,7 +57,7 @@ async function showCommands() {
       copy.textContent = '复制命令';
       copy.setAttribute('aria-label', '复制 ' + client + ' 命令');
       text.readOnly = true;
-      text.rows = client === 'Codex' || client === 'Cursor' ? 4 : 2;
+      text.rows = client === 'Cursor' ? 4 : 2;
       text.value = command;
       text.setAttribute('aria-label', client + ' 连接命令');
       copy.addEventListener('click', async () => {

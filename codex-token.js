@@ -1,0 +1,32 @@
+const { spawn } = require('node:child_process');
+const { createInterface } = require('node:readline');
+const token = process.argv[2];
+if (!token) {
+  console.error('The Whistle MCP token is required.');
+  process.exit(1);
+}
+
+const server = spawn('codex', ['app-server'], { stdio: ['pipe', 'pipe', 'inherit'] });
+const send = message => server.stdin.write(JSON.stringify(message) + '\n');
+const lines = createInterface({ input: server.stdout });
+const timeout = setTimeout(() => server.kill(), 15000);
+process.exitCode = 1;
+server.on('close', () => {
+  clearTimeout(timeout);
+  if (process.exitCode) console.error('Could not save the Whistle MCP token.');
+});
+lines.on('line', line => {
+  const reply = JSON.parse(line);
+  if (reply.id === 1 && reply.result) {
+    send({ method: 'initialized' });
+    send({ id: 2, method: 'config/value/write', params: {
+      keyPath: 'mcp_servers.whistle.http_headers',
+      value: { Authorization: 'Bearer ' + token }, mergeStrategy: 'upsert'
+    } });
+  } else if (reply.id === 2 && reply.result) {
+    process.exitCode = 0;
+    console.log('Whistle MCP credentials saved to Codex user configuration.');
+    server.stdin.end();
+  } else if (reply.error) server.stdin.end();
+});
+send({ id: 1, method: 'initialize', params: { clientInfo: { name: 'whistle_mcp_setup', version: '1' } } });

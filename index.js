@@ -7,6 +7,7 @@ const { createBackend, createServer, instanceOptions } = require('./server');
 
 const optionPage = readFileSync(join(__dirname, 'option.html'));
 const optionScript = readFileSync(join(__dirname, 'option.js'));
+const codexTokenScript = join(__dirname, 'codex-token.js');
 const loopbackHost = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i;
 const loopbackAddress = /^(?:::1|(?:::ffff:)?127\.0\.0\.1)$/i;
 
@@ -42,7 +43,10 @@ exports.uiServer = function(server, options) {
       }).end(optionPage);
     }
     if (req.method === 'GET' && path === '/option.js') {
-      return res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(optionScript);
+      return res.writeHead(200, {
+        'Content-Type': 'text/javascript; charset=utf-8',
+        'Cache-Control': 'no-cache'
+      }).end(optionScript);
     }
     if (req.method === 'POST' && path === '/setup') {
       res.setHeader('Cache-Control', 'no-store');
@@ -61,7 +65,8 @@ exports.uiServer = function(server, options) {
             if (!token) throw new Error('Empty MCP token file');
           }
         }
-        return res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify({ token }));
+        return res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
+          .end(JSON.stringify({ token, codexTokenScript }));
       } catch {
         return res.writeHead(500).end();
       }

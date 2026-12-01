@@ -4,18 +4,18 @@
 
 ## 从 Whistle 插件管理界面安装
 
-当 npm registry 中提供该版本后，在 Whistle 打开 **Plugins → Install**，输入 `whistle.mcp@0.1.2`，选择提供该包的 npm registry，再点 **Install**。
+当 npm registry 中提供该版本后，在 Whistle 打开 **Plugins → Install**，输入 `whistle.mcp@0.1.3`，选择提供该包的 npm registry，再点 **Install**。
 
-从源码生成本地安装包时，在本目录运行以下命令，产物为 `dist/whistle.mcp-0.1.2.tgz`。
+从源码生成本地安装包时，在本目录运行以下命令，产物为 `dist/whistle.mcp-0.1.3.tgz`。
 
 ```sh
 mkdir -p dist
 npm pack --pack-destination dist
 ```
 
-在本机试装可运行 `w2 install ./dist/whistle.mcp-0.1.2.tgz`。安装后，从本机 `127.0.0.1` 或 `localhost` 打开 Whistle，进入 **Plugins → mcp → Option**。为使用的客户端点 **复制命令**，然后在 macOS 或 Linux 终端运行。命令已包含当前管理界面的地址和 token，首次打开时会自动生成并保存 token。
+在本机试装可运行 `w2 install ./dist/whistle.mcp-0.1.3.tgz`。安装后，从本机 `127.0.0.1` 或 `localhost` 打开 Whistle，进入 **Plugins → mcp → Option**。为使用的客户端点 **复制命令**，然后在 macOS 或 Linux 终端运行。命令已包含当前管理界面的地址和 token，首次打开时会自动生成并保存 token。
 
-Codex 命令用 `codex mcp add` 将地址注册到用户配置，再通过 Codex 的配置接口保存 Bearer token。执行一次后，新终端和新会话都会使用这份配置。
+Codex 命令用 `codex mcp add` 将地址注册到用户配置，再调用插件自带的脚本保存 Bearer token。执行一次后，新终端和新会话都会使用这份配置。
 
 ## 使用 stdio 连接
 
