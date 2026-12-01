@@ -6,7 +6,10 @@ if (!token) {
   process.exit(1);
 }
 
-const server = spawn('codex', ['app-server'], { stdio: ['pipe', 'pipe', 'inherit'] });
+const stdio = ['pipe', 'pipe', 'inherit'];
+const server = process.platform === 'win32'
+  ? spawn('codex app-server', { shell: true, stdio, windowsHide: true })
+  : spawn('codex', ['app-server'], { stdio });
 const send = message => server.stdin.write(JSON.stringify(message) + '\n');
 const lines = createInterface({ input: server.stdout });
 const timeout = setTimeout(() => server.kill(), 15000);
@@ -15,6 +18,8 @@ server.on('close', () => {
   clearTimeout(timeout);
   if (process.exitCode) console.error('Could not save the Whistle MCP token.');
 });
+server.on('error', () => server.stdin.destroy());
+server.stdin.on('error', () => server.kill());
 lines.on('line', line => {
   const reply = JSON.parse(line);
   if (reply.id === 1 && reply.result) {

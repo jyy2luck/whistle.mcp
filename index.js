@@ -7,7 +7,6 @@ const { createBackend, createServer, instanceOptions } = require('./server');
 
 const optionPage = readFileSync(join(__dirname, 'option.html'));
 const optionScript = readFileSync(join(__dirname, 'option.js'));
-const codexTokenScript = join(__dirname, 'codex-token.js');
 const loopbackHost = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i;
 const loopbackAddress = /^(?:::1|(?:::ffff:)?127\.0\.0\.1)$/i;
 
@@ -66,7 +65,7 @@ exports.uiServer = function(server, options) {
           }
         }
         return res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
-          .end(JSON.stringify({ token, codexTokenScript }));
+          .end(JSON.stringify({ token, scriptDirectory: __dirname, platform: process.platform }));
       } catch {
         return res.writeHead(500).end();
       }

@@ -1,6 +1,6 @@
 {
   "name": "whistle.mcp",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "MCP tools for local Whistle network debugging",
   "license": "MIT",

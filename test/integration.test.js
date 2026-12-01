@@ -186,10 +186,14 @@ test('MCP clients can control an isolated Whistle instance through stdio and Str
   const credentials = await openOption();
   assert.equal(credentials.status, 200);
   assert.equal(credentials.headers.get('cache-control'), 'no-store');
-  const { token, codexTokenScript } = await credentials.json();
+  const { token, scriptDirectory, platform } = await credentials.json();
   assert.match(token, /^[a-f0-9]{64}$/);
-  assert.equal(await readFile(codexTokenScript, 'utf8'), await readFile(path.join(__dirname, '../codex-token.js'), 'utf8'));
-  assert.deepEqual(await (await openOption()).json(), { token, codexTokenScript });
+  assert.equal(platform, process.platform);
+  assert.deepEqual(await (await openOption()).json(), { token, scriptDirectory, platform });
+  for (const script of ['codex-token.js', 'cursor-config.js']) {
+    assert.equal(await readFile(path.join(scriptDirectory, script), 'utf8'),
+      await readFile(path.join(__dirname, '..', script), 'utf8'));
+  }
   const tokenFile = path.join(dataDir, 'data', '.plugins', 'whistle.mcp%2Fmcp-integration', 'mcp-token');
   assert.equal(await readFile(tokenFile, 'utf8'), token);
   if (process.platform !== 'win32') {

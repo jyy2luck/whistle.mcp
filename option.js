@@ -1,36 +1,37 @@
-function quote(value) {
+function quoteShell(value) {
   return "'" + value.replaceAll("'", "'\\''") + "'";
 }
 
-const configureCursor = [
-  "const fs = require('node:fs');",
-  "const path = require('node:path');",
-  "const dir = path.join(require('node:os').homedir(), '.cursor');",
-  "const file = path.join(dir, 'mcp.json');",
-  "const config = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};",
-  "config.mcpServers ??= {};",
-  "config.mcpServers.whistle = JSON.parse(process.argv[1]);",
-  "fs.mkdirSync(dir, { recursive: true });",
-  "const temp = file + '.' + process.pid + '.tmp';",
-  "fs.writeFileSync(temp, JSON.stringify(config, null, 2) + '\\n', { mode: 0o600, flag: 'wx' });",
-  "fs.renameSync(temp, file);",
-  "console.log('Whistle MCP added to Cursor.');"
-].join('\n');
+function quotePowerShell(value) {
+  return "'" + value.replace(/['\u2018\u2019]/g, character => character + character) + "'";
+}
 
-function connectionCommands(url, token, codexTokenScript) {
+function connectionCommands(url, { token, scriptDirectory, platform }) {
+  const windows = platform === 'win32';
+  const quote = windows ? quotePowerShell : quoteShell;
+  // npm installs .cmd launchers that also work under the default PowerShell execution policy.
+  const cli = name => windows ? '& (Get-Command ' + name + ' -CommandType Application -TotalCount 1).Source' : name;
+  const script = name => quote(scriptDirectory + (windows ? '\\' : '/') + name);
   const authorization = 'Bearer ' + token;
   const headers = { Authorization: authorization };
   const header = quote('Authorization: ' + authorization);
-  const codexCommand = 'codex mcp add whistle --url ' + quote(url) +
-    ' && node ' + quote(codexTokenScript) + ' ' + quote(token);
+  const codexAdd = cli('codex') + ' mcp add whistle --url ' + quote(url);
+  const codexSave = 'node ' + script('codex-token.js') + ' ' + quote(token);
+  const vscodeConfig = JSON.stringify({ name: 'whistle', type: 'http', url, headers });
+  // Stop PowerShell from removing the JSON quotes before the Windows code.cmd launcher forwards them.
+  const vscodeAdd = windows
+    ? 'code.cmd --% --add-mcp "' + vscodeConfig
+      .replace(/[!%&<>^|]/g, character => '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0'))
+      .replace(/(\\*)"/g, (_, slashes) => slashes + slashes + '\\"') + '"'
+    : 'code --add-mcp ' + quote(vscodeConfig);
 
   return [
-    ['Codex', codexCommand],
-    ['Claude Code', 'claude mcp add --transport http --scope user whistle ' + quote(url) + ' --header ' + header],
-    ['Gemini CLI', 'gemini mcp add --transport http --scope user --header ' + header + ' whistle ' + quote(url)],
-    ['Cursor', 'node -e ' + quote(configureCursor) + ' ' + quote(JSON.stringify({ url, headers }))],
-    ['VS Code', 'code --add-mcp ' + quote(JSON.stringify({ name: 'whistle', type: 'http', url, headers }))],
-    ['OpenCode', 'opencode mcp add whistle --url ' + quote(url) + ' --header ' + quote('Authorization=' + authorization)]
+    ['Codex', codexAdd + (windows ? '; if ($?) { ' + codexSave + ' }' : ' && ' + codexSave)],
+    ['Claude Code', cli('claude') + ' mcp add --transport http --scope user whistle ' + quote(url) + ' --header ' + header],
+    ['Gemini CLI', cli('gemini') + ' mcp add --transport http --scope user --header ' + header + ' whistle ' + quote(url)],
+    ['Cursor', 'node ' + script('cursor-config.js') + ' ' + quote(url) + ' ' + quote(token)],
+    ['VS Code', vscodeAdd],
+    ['OpenCode', cli('opencode') + ' mcp add whistle --url ' + quote(url) + ' --header ' + quote('Authorization=' + authorization)]
   ];
 }
 
@@ -44,9 +45,9 @@ async function showCommands() {
       return;
     }
     if (!response.ok) throw new Error('Unable to load token');
-    const { token, codexTokenScript } = await response.json();
+    const settings = await response.json();
     const url = new URL('/plugin.mcp/mcp', window.location.href).href;
-    for (const [client, command] of connectionCommands(url, token, codexTokenScript)) {
+    for (const [client, command] of connectionCommands(url, settings)) {
       const section = document.createElement('section');
       const header = document.createElement('header');
       const title = document.createElement('h2');
@@ -57,7 +58,7 @@ async function showCommands() {
       copy.textContent = '复制命令';
       copy.setAttribute('aria-label', '复制 ' + client + ' 命令');
       text.readOnly = true;
-      text.rows = client === 'Cursor' ? 4 : 2;
+      text.rows = 2;
       text.value = command;
       text.setAttribute('aria-label', client + ' 连接命令');
       copy.addEventListener('click', async () => {
@@ -74,7 +75,8 @@ async function showCommands() {
       section.append(header, text);
       list.append(section);
     }
-    status.textContent = '复制对应命令，在 macOS 或 Linux 终端运行。命令已包含 MCP 地址和 token。';
+    const terminal = settings.platform === 'win32' ? 'PowerShell' : '终端';
+    status.textContent = '复制对应命令，在 ' + terminal + ' 中运行。命令已包含 MCP 地址和 token。';
   } catch {
     status.textContent = '无法加载连接命令，请刷新后重试。';
   }

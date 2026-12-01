@@ -4,16 +4,24 @@
 
 ## 从 Whistle 插件管理界面安装
 
-当 npm registry 中提供该版本后，在 Whistle 打开 **Plugins → Install**，输入 `whistle.mcp@0.1.3`，选择提供该包的 npm registry，再点 **Install**。
+当 npm registry 中提供该版本后，在 Whistle 打开 **Plugins → Install**，输入 `whistle.mcp@0.1.4`，选择提供该包的 npm registry，再点 **Install**。
 
-从源码生成本地安装包时，在本目录运行以下命令，产物为 `dist/whistle.mcp-0.1.3.tgz`。
+从源码生成本地安装包时，在本目录运行以下命令，产物为 `dist/whistle.mcp-0.1.4.tgz`。
 
 ```sh
 mkdir -p dist
 npm pack --pack-destination dist
 ```
 
-在本机试装可运行 `w2 install ./dist/whistle.mcp-0.1.3.tgz`。安装后，从本机 `127.0.0.1` 或 `localhost` 打开 Whistle，进入 **Plugins → mcp → Option**。为使用的客户端点 **复制命令**，然后在 macOS 或 Linux 终端运行。命令已包含当前管理界面的地址和 token，首次打开时会自动生成并保存 token。
+在本机试装可运行 `w2 install ./dist/whistle.mcp-0.1.4.tgz`。安装后，从本机 `127.0.0.1` 或 `localhost` 打开 Whistle，进入 **Plugins → mcp → Option**，为使用的客户端点 **复制命令**。Windows 用户在 PowerShell 运行，macOS 和 Linux 用户在终端运行。命令已包含当前管理界面的地址和 token，首次打开时会自动生成并保存 token。
+
+Windows 上可在 PowerShell 用以下命令打包和安装。`w2.cmd` 是 Whistle 通过 npm 安装的命令。Codex 和 Cursor 的配置命令需要 `node`，VS Code 的配置命令需要 `code.cmd`。
+
+```powershell
+New-Item -ItemType Directory -Force dist | Out-Null
+npm.cmd pack --pack-destination dist
+w2.cmd install .\dist\whistle.mcp-0.1.4.tgz
+```
 
 Codex 命令用 `codex mcp add` 将地址注册到用户配置，再调用插件自带的脚本保存 Bearer token。执行一次后，新终端和新会话都会使用这份配置。
 
@@ -26,6 +34,8 @@ cd /path/to/whistle-plugin/whistle.mcp
 npm ci
 ./node_modules/.bin/w2 run -H 127.0.0.1
 ```
+
+Windows 用户可在插件目录用 PowerShell 运行 `npm.cmd ci` 和 `.\node_modules\.bin\w2.cmd run -H 127.0.0.1`。JSON 配置中的路径可写成 `C:/path/to/whistle.mcp/stdio.js`。
 
 在支持 `mcpServers` 的客户端配置里加入以下内容，将路径改为你的实际路径。如果 Whistle 的管理界面端口另设，使用管理界面端口。
 
