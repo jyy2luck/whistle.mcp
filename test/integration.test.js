@@ -8,6 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const { setTimeout: delay } = require('node:timers/promises');
+const { runInNewContext } = require('node:vm');
 const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
 const { StdioClientTransport } = require('@modelcontextprotocol/sdk/client/stdio.js');
 const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/client/streamableHttp.js');
@@ -190,6 +191,20 @@ test('MCP clients can control an isolated Whistle instance through stdio and Str
   assert.match(token, /^[a-f0-9]{64}$/);
   assert.equal(platform, process.platform);
   assert.deepEqual(await (await openOption()).json(), { token, scriptDirectory, platform });
+  const optionScript = await (await fetch(new URL('./option.js', endpoint))).text();
+  for (const platform of ['darwin', 'win32']) {
+    const [[, codexCommand], ...otherCommands] = runInNewContext(optionScript + '\nconnectionCommands(url, settings)', {
+      document: { querySelector: () => ({}) },
+      fetch: async () => ({ status: 403 }),
+      url: endpoint.href,
+      settings: { token, scriptDirectory, platform }
+    });
+    const separator = platform === 'win32' ? '; if ($?) { ' : ' && ';
+    const close = platform === 'win32' ? ' }' : '';
+    assert.ok(codexCommand.startsWith(`codex mcp add whistle --url '${endpoint.href}'${separator}node `));
+    assert.ok(codexCommand.endsWith(`'${token}' '${endpoint.href}'${close}`));
+    assert.ok(otherCommands.every(([, command]) => !command.includes('Get-Command')));
+  }
   for (const script of ['codex-token.js', 'cursor-config.js']) {
     assert.equal(await readFile(path.join(scriptDirectory, script), 'utf8'),
       await readFile(path.join(__dirname, '..', script), 'utf8'));
